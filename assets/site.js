@@ -141,9 +141,8 @@
     }
   }
 
-  /* domains: five kinds of folder in a fixed-height grid, auto-cycling until the reader picks one */
-  var dom=document.querySelector('.domains');
-  if(dom){
+  /* domains: tabbed cards in a fixed-height grid, auto-cycling until the reader picks one */
+  document.querySelectorAll('.domains').forEach(function(dom){
     var dBtns=[].slice.call(dom.querySelectorAll('.dom-tabs button')), dCards=[].slice.call(dom.querySelectorAll('.dom-card')), dCur=0, dAuto=null, dTouched=false;
     var setDom=function(i){
       dCur=i;
@@ -154,11 +153,12 @@
     var runDom=function(){if(dTouched)return;dAuto=setTimeout(function(){setDom((dCur+1)%dBtns.length);runDom()},3600)};
     setDom(0);
     if(!reduce)when(dom,runDom,.35);
-  }
+  });
 
-  /* the film, when the page has one (film.js or projectlearns-film.js) */
+  /* the film, when the page has one (film.js, projectlearns-film.js or snapmaker-film.js) */
   document.querySelectorAll('[data-film]').forEach(function(f){
-    var fn=f.dataset.film==='projectlearns'?window.PLFilm:window.SSFilm;
+    var kind=f.dataset.film;
+    var fn=kind==='projectlearns'?window.PLFilm:(kind==='snapmaker'?window.SMFilm:window.SSFilm);
     if(fn)fn(f,{labels:JSON.parse(f.dataset.labels),alt:f.dataset.alt});
   });
 
@@ -167,6 +167,116 @@
   var hex=function(h){h=h.replace('#','');var n=parseInt(h,16);return [(n>>16)&255,(n>>8)&255,n&255]};
   var roundRect=function(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath()};
   var SCENES={
+    /* print: CAD blueprint wireframe on the left crosses the hotend line and is deposited layer by layer
+       on a 3D perspective print bed on the right, followed by a cyan DfAM laser check. */
+    print:function(S,cfg){
+      var c=S.ctx, top=0, bot=0, t0=0, b0=0, mid=0, sig=cfg.signal||'#ff8a4c', rgb=hex(sig), cad='#38e8ff', ok='#34f5a8', ph=0, sparks=[];
+      var proj=function(cx,cy,x,y,z,ang){var ca=Math.cos(ang),sa=Math.sin(ang);var rx=x*ca-y*sa,ry=x*sa+y*ca;return [cx+rx,cy+ry*.46-z]};
+      return {init:function(){
+          var band=cfg.band&&S.host.querySelector(cfg.band), hr=S.host.getBoundingClientRect();
+          if(band&&band.offsetHeight){var br=band.getBoundingClientRect();t0=br.top-hr.top+6+S.oy;b0=br.bottom-hr.top-6+S.oy}else{t0=S.H*.12;b0=S.H*.88}
+          top=t0;bot=b0;mid=S.W/2; sparks=[];
+          var ns=Math.round(Math.min(54,Math.max(20,S.W/22)));
+          for(var i=0;i<ns;i++)sparks.push({u:Math.random(),by:Math.random(),r:1+Math.random()*1.4,ph:Math.random()*6.28,col:i%3===0?sig:cad});
+          c.fillStyle='#0c0c10';c.fillRect(0,0,S.W,S.H)},
+        draw:function(){var W=S.W,H=S.H,k=S.k; ph=(ph+.0026*k)%1;
+          if(S.e){top=t0+(S.oy+H*.08-t0)*S.e;bot=b0+(H-S.oy-H*.08-b0)*S.e}else{top=t0;bot=b0}
+          var bh=Math.max(90,bot-top), cy=(top+bot)/2, leftW=mid, rightW=W-mid;
+          var sc=Math.min(rightW*.30,bh*.42,115), ang=.52+ph*Math.PI*2;
+          c.fillStyle='#0c0c10';c.fillRect(0,0,W,H);
+          /* Dual ambient glow: cyan CAD left, hotend orange right (full-height fill so no horizontal seam ever clips) */
+          var gL=c.createRadialGradient(mid*.52,cy,4,mid*.52,cy,Math.max(120,Math.min(leftW*.55,bh*.9)));
+          gL.addColorStop(0,'rgba(56,232,255,.09)');gL.addColorStop(1,'rgba(56,232,255,0)');
+          c.fillStyle=gL;c.fillRect(0,0,mid,H);
+          var gR=c.createRadialGradient(mid+rightW*.46,cy,4,mid+rightW*.46,cy,Math.max(140,Math.min(rightW*.6,bh*.95)));
+          gR.addColorStop(0,'rgba('+rgb+',.12)');gR.addColorStop(1,'rgba('+rgb+',0)');
+          c.fillStyle=gR;c.fillRect(mid,0,rightW,H);
+
+          /* Left side: parametric CAD wireframe + blueprint grid + flowing measurement pulses */
+          var lcx=mid*.48, lcy=cy+sc*.16, lsc=sc*.82;
+          c.strokeStyle='rgba(56,232,255,.11)';c.lineWidth=1;
+          for(var gi=-3;gi<=3;gi++){
+            var ga=proj(lcx,lcy,gi*lsc*.36,-lsc*1.1,0,-.45), gb=proj(lcx,lcy,gi*lsc*.36,lsc*1.1,0,-.45);
+            c.beginPath();c.moveTo(ga[0],ga[1]);c.lineTo(gb[0],gb[1]);c.stroke();
+            var gc=proj(lcx,lcy,-lsc*1.1,gi*lsc*.36,0,-.45), gd=proj(lcx,lcy,lsc*1.1,gi*lsc*.36,0,-.45);
+            c.beginPath();c.moveTo(gc[0],gc[1]);c.lineTo(gd[0],gd[1]);c.stroke();
+          }
+          /* Rotating dashed CAD wireframe ghost on the left */
+          c.save();c.setLineDash([4,4]);c.strokeStyle='rgba(56,232,255,.52)';c.lineWidth=1.2;
+          var wfZ=[0,lsc*.45,lsc*.92], wfR=[lsc*.76,lsc*.62,lsc*.72];
+          for(var wz=0;wz<3;wz++){
+            c.beginPath();
+            for(var s=0;s<=8;s++){var a=(s/8)*Math.PI*2+Math.PI/8, pt=proj(lcx,lcy,Math.cos(a)*wfR[wz],Math.sin(a)*wfR[wz],wfZ[wz],ang*.7);if(s===0)c.moveTo(pt[0],pt[1]);else c.lineTo(pt[0],pt[1])}
+            c.stroke();
+          }
+          c.strokeStyle='rgba(170,162,214,.32)';
+          for(var s=0;s<8;s+=2){var a=(s/8)*Math.PI*2+Math.PI/8, pB=proj(lcx,lcy,Math.cos(a)*wfR[0],Math.sin(a)*wfR[0],0,ang*.7), pT=proj(lcx,lcy,Math.cos(a)*wfR[2],Math.sin(a)*wfR[2],wfZ[2],ang*.7);
+            c.beginPath();c.moveTo(pB[0],pB[1]);c.lineTo(pT[0],pT[1]);c.stroke()}
+          c.restore();
+
+          /* Pulses flowing from left CAD into the luminous center line */
+          for(var i=0;i<sparks.length;i++){var sp=sparks[i], pu=(sp.u+ph*1.4)%1, x=14+pu*(mid-18), pull=Math.max(0,(pu-.55)/.45);
+            var y=(top+sp.by*bh)*(1-.35*pull)+cy*(.35*pull)+Math.sin(ph*12+sp.ph)*8*(1-pull);
+            c.globalAlpha=.15+.65*Math.sin(pu*Math.PI);c.fillStyle=pull>.65?sig:sp.col;c.beginPath();c.arc(x,y,sp.r*(1+.3*pull),0,6.3);c.fill()}
+          c.globalAlpha=1;
+
+          /* Right side: 3D perspective print bed + layer-by-layer deposition + nozzle + DfAM scan */
+          var rcx=mid+rightW*.48, rcy=cy+sc*.34, bedR=sc*1.12;
+          /* Bed outline & cyan grid */
+          var bp=[proj(rcx,rcy,-bedR,-bedR,0,ang),proj(rcx,rcy,bedR,-bedR,0,ang),proj(rcx,rcy,bedR,bedR,0,ang),proj(rcx,rcy,-bedR,bedR,0,ang)];
+          c.beginPath();c.moveTo(bp[0][0],bp[0][1]);for(var j=1;j<4;j++)c.lineTo(bp[j][0],bp[j][1]);c.closePath();
+          c.fillStyle='rgba(56,232,255,.045)';c.fill();c.strokeStyle='rgba(56,232,255,.38)';c.lineWidth=1.2;c.stroke();
+          c.strokeStyle='rgba(56,232,255,.13)';c.lineWidth=.9;
+          for(var gi=-2;gi<=2;gi++){var f=gi/3;
+            var a1=proj(rcx,rcy,f*bedR,-bedR,0,ang),a2=proj(rcx,rcy,f*bedR,bedR,0,ang);
+            c.beginPath();c.moveTo(a1[0],a1[1]);c.lineTo(a2[0],a2[1]);c.stroke();
+            var b1=proj(rcx,rcy,-bedR,f*bedR,0,ang),b2=proj(rcx,rcy,bedR,f*bedR,0,ang);
+            c.beginPath();c.moveTo(b1[0],b1[1]);c.lineTo(b2[0],b2[1]);c.stroke();
+          }
+
+          /* Deposition progress (0..0.68 build layers, 0.68..0.88 DfAM laser scan, 0.88..1.0 hold + fade) */
+          var NL=14, buildP=Math.min(1,ph/.66), layers=buildP*NL;
+          var scanP=ph>=.66&&ph<.88?(ph-.66)/.22:0;
+          var fadeOut=ph>.92?1-(ph-.92)/.08:1;
+          var maxH=sc*1.04;
+          for(var li=0;li<NL;li++){
+            if(li>layers)break;
+            var lz=(li/(NL-1))*maxH, frac=Math.min(1,layers-li);
+            var rad=(li<3?.76:(li<10?.58:.68))*sc, rIn=.32*sc;
+            var scanned=scanP>0&&(li/(NL-1))<=scanP;
+            var hot=li>=Math.floor(layers)-1&&buildP<1;
+            c.globalAlpha=(.28+.68*frac)*fadeOut;
+            c.beginPath();
+            for(var s=0;s<=8;s++){var a=(s/8)*Math.PI*2+Math.PI/8, pt=proj(rcx,rcy,Math.cos(a)*rad,Math.sin(a)*rad,lz,ang);if(s===0)c.moveTo(pt[0],pt[1]);else c.lineTo(pt[0],pt[1])}
+            c.fillStyle=scanned?'rgba(52,245,168,.09)':'rgba('+rgb+',.11)';c.fill();
+            c.strokeStyle=scanned?ok:(hot?'#ffd6bc':sig);c.lineWidth=hot?2.1:1.35;c.stroke();
+            /* Inner mounting hole contour */
+            c.beginPath();
+            for(var s=0;s<=8;s++){var a=(s/8)*Math.PI*2+Math.PI/8, pt=proj(rcx,rcy,Math.cos(a)*rIn,Math.sin(a)*rIn,lz,ang);if(s===0)c.moveTo(pt[0],pt[1]);else c.lineTo(pt[0],pt[1])}
+            c.strokeStyle=scanned?'rgba(52,245,168,.55)':'rgba(56,232,255,.35)';c.lineWidth=.95;c.stroke();
+          }
+          c.globalAlpha=1;
+
+          /* Active glowing nozzle tracing the top layer */
+          if(buildP>0.01&&buildP<1){
+            var cl=Math.min(NL-1,Math.floor(layers)), sub=layers-cl;
+            var radN=(cl<3?.76:(cl<10?.58:.68))*sc, lzN=(cl/(NL-1))*maxH, na=sub*Math.PI*2;
+            var np=proj(rcx,rcy,Math.cos(na)*radN,Math.sin(na)*radN,lzN,ang);
+            c.strokeStyle='rgba(255,255,255,.16)';c.lineWidth=1.4;c.beginPath();c.moveTo(rcx-bedR,np[1]-26);c.lineTo(rcx+bedR,np[1]-26);c.stroke();
+            c.fillStyle='#242430';c.strokeStyle=sig;c.lineWidth=1.4;roundRect(c,np[0]-8,np[1]-30,16,20,3);c.fill();c.stroke();
+            c.save();c.shadowColor=sig;c.shadowBlur=16;c.fillStyle='#fff0e2';c.beginPath();c.arc(np[0],np[1],3.4,0,6.3);c.fill();c.restore();
+          }
+          /* Cyan DfAM laser sweep */
+          if(scanP>0){
+            var ly=rcy-scanP*maxH;
+            c.save();c.shadowColor=cad;c.shadowBlur=14;c.strokeStyle=cad;c.lineWidth=2.2;
+            c.beginPath();c.moveTo(rcx-bedR*.92,ly);c.lineTo(rcx+bedR*.92,ly);c.stroke();c.restore();
+          }
+
+          /* Central luminous vertical hotend line */
+          var g=c.createLinearGradient(0,top-26,0,bot+26);g.addColorStop(0,'rgba('+rgb+',0)');g.addColorStop(.5,'rgba(255,214,188,1)');g.addColorStop(1,'rgba('+rgb+',0)');
+          c.shadowColor=sig;c.shadowBlur=28;c.fillStyle=g;c.fillRect(mid-1.5,top-26,3,bh+52);c.shadowBlur=0}};
+    },
     /* projectlearns: scattered fragments on the left cross the luminous line and anchor into a golden spine with living rule pulses.
        In depth its vertical band opens smoothly so drifting fragments and structured golden rays flank the page content. */
     learns:function(S,cfg){
@@ -304,7 +414,8 @@
   document.querySelectorAll('canvas[data-scene]').forEach(function(cv){
     if(!SCENES[cv.dataset.scene])return;
     var host=cv.parentNode, ctx=cv.getContext('2d'), S={W:0,H:0,t:0,k:1,e:0,ox:0,oy:0,cv:cv,ctx:ctx,host:host}, on=false, raf=0, lw=0, lh=0;
-    var sc=SCENES[cv.dataset.scene](S,{signal:signal,band:cv.dataset.band});
+    var cvSig=(getComputedStyle(cv).getPropertyValue('--signal')||signal).trim();
+    var sc=SCENES[cv.dataset.scene](S,{signal:cvSig,band:cv.dataset.band});
     /* depth applies to the opening scene only; the scenes in the home stations stay in their frames */
     var opening=cv.classList.contains('scene')&&host.classList.contains('hero'), deep=false, mode='off', look={}, heroH=1, vh=0, over=0, lastE=-1, n=0, every=2, fm=16.7, prev=0;
     var endEl=document.querySelector('.end-dot'), endY=1e9, rest=0;
