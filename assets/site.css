@@ -222,6 +222,12 @@ h2.h-split{font:500 clamp(28px,3.3vw,50px)/1.08 var(--display);letter-spacing:-.
 .row .l{font:400 clamp(24px,2.4vw,34px)/1.15 var(--display);font-style:italic;color:var(--raw);white-space:nowrap}
 .row .r{font-size:17px;line-height:1.5;color:#c9c8d6;max-width:36ch;padding-top:.35em}
 
+/* faq: static question/answer pairs laid across the line (never shifts layout) */
+.faq{position:relative;z-index:1;display:flex;flex-direction:column;gap:30px;margin:0}
+.faq-item{align-items:start}
+.faq-item dt{font:500 clamp(18px,1.5vw,21px)/1.35 var(--display);color:var(--moon);max-width:34ch;overflow-wrap:anywhere}
+.faq-item dd{margin:0;font-size:16px;line-height:1.55;color:#c9c8d6;max-width:44ch;overflow-wrap:anywhere}
+
 /* home: one station per creation. Its scene runs in a frame whose line continues the page's;
    left, what kind of thing it is; right, its name and what it does. Nothing assumes it connects to the others. */
 .stations{display:flex;flex-direction:column;gap:72px;margin-top:24px}
@@ -319,6 +325,7 @@ footer.written .sign use{mask:none}footer.written .sign .fresh{display:none}
   .plate{padding:28px 20px}
   .row::before{left:-24px;margin-left:-5.5px}
   .row .l{white-space:normal}
+  .faq-item dt,.faq-item dd{max-width:none}
   .frame{aspect-ratio:4/3;border-radius:18px}
   .frame .fl{right:auto;left:12px}.frame .fr{left:auto;right:12px}
   .knot{left:-24px}

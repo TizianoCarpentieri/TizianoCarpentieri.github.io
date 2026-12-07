@@ -1,0 +1,32 @@
+# Tiziano Carpentieri — Tools that just work
+
+> Open-source Agent Skills and Agent Toolkits by Tiziano Carpentieri (MIT license). Designed to be harness-agnostic across Claude Code, Codex, Cursor, Antigravity, GitHub Copilot, and Grok.
+
+## Author
+- Website: https://tizianocarpentieri.github.io/
+- GitHub: https://github.com/TizianoCarpentieri
+- LinkedIn: https://www.linkedin.com/in/tiziano-carpentieri-pmroma/
+
+## Creations
+
+### snapmaker_AI_Agent (Agent Toolkit — 3D Printing, v0.2.0)
+- Page (EN): https://tizianocarpentieri.github.io/snapmaker-ai-agent/
+- Page (IT): https://tizianocarpentieri.github.io/it/snapmaker-ai-agent/
+- Repository: https://github.com/TizianoCarpentieri/snapmaker_AI_Agent
+- Summary: Adaptive, harness-agnostic AI 3D printing Agent Toolkit that turns plain-language requests, photos, or millimeter dimensions into verified parametric OpenSCAD/build123d CAD, 4-view PNG previews, deterministic DfAM printability checks, and compliant multi-color `.3mf` files — without ever letting an LLM write G-code by hand.
+- Supported printers: Native Snapmaker U1 (270x270x270 mm, 4 independent toolheads T0-T3, moonraker-u1); dynamic Klipper/Moonraker discovery (Voron 2.4, Creality K1/K2/Ender-3 V3, Elegoo Neptune 4, QIDI, Sovol); Slicer-First FDM presets for Bambu Lab (P1/X1/A1/H2D with AMS), Prusa (MK4/Core One/MINI/XL), Snapmaker Artisan/J1/A-series, Anycubic, Flashforge, Marlin, and custom FDM printers.
+- Compatible slicers: Snapmaker Orca, OrcaSlicer, Bambu Studio, PrusaSlicer, Cura.
+- Autonomy levels: Level 0 Slicer-First (default offline `.3mf` + guide), Level 1 CLI Slice + G-code validation + LAN upload (`print=false`), Level 2 deterministic `preflight` + camera freshness + explicit human `START PRINT` gate.
+- Quick start: Give an AI agent with shell access `https://github.com/TizianoCarpentieri/snapmaker_AI_Agent` — bootstrap manages Python 3.12 via `uv`, no pre-installed system Python required.
+
+### SocraticSelf (Agent Skill, v1.1.0)
+- Page (EN): https://tizianocarpentieri.github.io/socraticself/
+- Page (IT): https://tizianocarpentieri.github.io/it/socraticself/
+- Repository: https://github.com/TizianoCarpentieri/SocraticSelf
+- Summary: Turns rough notes or messy prompts into clear first-person requests grounded in real project files, naming what is still unknown without adding invented intent.
+
+### ProjectLearns (Agent Skill, v1.0.0)
+- Page (EN): https://tizianocarpentieri.github.io/projectlearns/
+- Page (IT): https://tizianocarpentieri.github.io/it/projectlearns/
+- Repository: https://github.com/TizianoCarpentieri/ProjectLearns
+- Summary: Anchors an entry map (`PROJECT_INDEX.md`) and lean working rules (`AGENTS.md`) over existing files in place so projects remember verified lessons across sessions, harnesses, and models.
